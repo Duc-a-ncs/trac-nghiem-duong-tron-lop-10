@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm tra: Phương Trình Đường Tròn</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Cấu hình MathJax để render công thức Toán học (LaTeX)
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        /* Tùy chỉnh thanh cuộn và giao diện cơ bản */
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .math-text { font-size: 1.1rem; }
+        input[type="radio"]:checked + label {
+            font-weight: bold;
+        }
+        .correct-bg { background-color: #d1fae5 !important; border-color: #10b981 !important; } /* Xanh lá */
+        .wrong-bg { background-color: #fee2e2 !important; border-color: #ef4444 !important; } /* Đỏ */
+        .explanation-box { background-color: #e0f2fe; border-left: 4px solid #0ea5e9; }
+    </style>
+</head>
+<body class="text-gray-800 antialiased pb-20">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-blue-700">Đề Thi: Phương Trình Đường Tròn</h1>
+            <div id="header-actions" class="flex items-center gap-4">
+                <span id="timer-display" class="font-mono text-lg font-semibold text-gray-600">00:00</span>
+                <button id="btn-finish" onclick="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-medium transition-colors shadow-sm">
+                    Kết thúc bài
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 py-6">
+        
+        <!-- Score Board (Hidden by default) -->
+        <div id="score-board" class="hidden bg-white rounded-xl shadow-md p-6 mb-8 text-center border-t-4 border-blue-500">
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Kết quả làm bài</h2>
+            <p class="text-4xl font-extrabold text-blue-600 mb-2" id="score-text">0.00 / 24.00</p>
+            <p class="text-gray-600">Hãy xem chi tiết đáp án và lời giải ở bên dưới.</p>
+            <button onclick="location.reload()" class="mt-4 bg-gray-200 hover:bg-gray-300 text-gray-800 px-6 py-2 rounded-lg font-medium transition-colors">
+                Làm lại bài thi
+            </button>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="space-y-8">
+            <!-- Questions will be injected here via JS -->
+        </div>
+
+    </main>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 max-w-sm mx-4 shadow-2xl transform transition-all">
+            <h3 class="text-xl font-bold mb-2 text-gray-800">Xác nhận nộp bài</h3>
+            <p class="mb-6 text-gray-600">Bạn có chắc chắn muốn kết thúc bài làm và xem kết quả giải chi tiết không?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 font-medium transition">Huỷ</button>
+                <button onclick="submitQuiz()" class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium transition shadow-md">Đồng ý Nộp</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DỮ LIỆU CÂU HỎI ---
+        const questions = [
+            // PHẦN 1: TRẮC NGHIỆM
+            {
+                id: 1, part: 1, type: 'mcq',
+                question: 'Trong mặt phẳng Oxy, phương trình nào sau đây là phương trình của đường tròn?',
+                options: [
+                    'A. $x^{2}+2y^{2}-4x-8y+1=0$',
+                    'B. $x^{2}+y^{2}-4x+6y-12=0$',
+                    'C. $x^{2}+y^{2}-2x-8y+20=0$',
+                    'D. $2x^{2}+y^{2}-4x+6y-12=0$'
+                ],
+                correctOptionIndex: 1, // B
+                explanation: 'Phương trình đường tròn có dạng $x^2+y^2-2ax-2by+c=0$ với $a^2+b^2-c>0$. <br>Xét đáp án B có $a=2, b=-3, c=-12 \\Rightarrow a^2+b^2-c = 2^2+(-3)^2-(-12) = 25 > 0$ nên là phương trình đường tròn.'
+            },
+            {
+                id: 2, part: 1, type: 'mcq',
+                question: 'Phương trình nào sau đây là phương trình của đường tròn?',
+                options: [
+                    'A. $2x^{2}+y^{2}-6x-6y-8=0$',
+                    'B. $x^{2}+2y^{2}-4x-8y-12=0$',
+                    'C. $x^{2}+y^{2}-2x-8y+18=0$',
+                    'D. $2x^{2}+2y^{2}-4x+6y-12=0$'
+                ],
+                correctOptionIndex: 3, // D
+                explanation: 'Đáp án A và B sai vì hệ số của $x^2$ và $y^2$ khác nhau. <br>Đáp án C: $a=1, b=4, c=18 \\Rightarrow R^2 = 1+16-18 = -1 < 0$ (Sai). <br>Đáp án D: Chia 2 vế cho 2 ta được $x^2+y^2-2x+3y-6=0$, có $a=1, b=-1.5, c=-6 \\Rightarrow R^2 = 1 + 2.25 + 6 = 9.25 > 0$ (Đúng).'
+            },
+            {
+                id: 3, part: 1, type: 'mcq',
+                question: 'Tìm tất cả các giá trị của tham số m để phương trình $x^{2}+y^{2}-2(m+2)x+4my+19m-6=0$ là phương trình đường tròn.',
+                options: [
+                    'A. $1 < m < 2$',
+                    'B. $m < -2$ hoặc $m > -1$',
+                    'C. $m < -2$ hoặc $m > 1$',
+                    'D. $m < 1$ hoặc $m > 2$'
+                ],
+                correctOptionIndex: 3, // D
+                explanation: 'Điều kiện: $a^2+b^2-c > 0$<br>$\\Leftrightarrow (m+2)^2 + (-2m)^2 - (19m-6) > 0$<br>$\\Leftrightarrow m^2+4m+4 + 4m^2 - 19m + 6 > 0$<br>$\\Leftrightarrow 5m^2 - 15m + 10 > 0 \\Leftrightarrow m < 1 \\text{ hoặc } m > 2$.'
+            },
+            {
+                id: 4, part: 1, type: 'mcq',
+                question: 'Cho phương trình $x^{2}+y^{2}-2mx-4(m-2)y+6-m=0$ (1). Điều kiện của m để (1) là phương trình của đường tròn.',
+                options: [
+                    'A. $m=2$',
+                    'B. $\\left[\\begin{matrix}m<1\\\\ m>2\\end{matrix}\\right.$',
+                    'C. $1<m<2$',
+                    'D. $\\left[\\begin{matrix}m=1\\\\ m=2\\end{matrix}\\right.$'
+                ],
+                correctOptionIndex: 1, // B
+                explanation: 'Điều kiện: $m^2 + [2(m-2)]^2 - (6-m) > 0$<br>$\\Leftrightarrow m^2 + 4(m^2-4m+4) - 6 + m > 0$<br>$\\Leftrightarrow 5m^2 - 15m + 10 > 0 \\Leftrightarrow m < 1 \\text{ hoặc } m > 2$.'
+            },
+            {
+                id: 5, part: 1, type: 'mcq',
+                question: 'Đường tròn $(C): x^{2}+y^{2}+4x+6y-12=0$ có tâm là:',
+                options: [
+                    'A. $I(-2;-3)$',
+                    'B. $I(2;3)$',
+                    'C. $I(4;6)$',
+                    'D. $I(-4;-6)$'
+                ],
+                correctOptionIndex: 0, // A
+                explanation: 'Phương trình dạng $x^2+y^2-2ax-2by+c=0$.<br>Ta có: $-2a = 4 \\Rightarrow a = -2$ và $-2b = 6 \\Rightarrow b = -3$.<br>Vậy tâm đường tròn là $I(-2; -3)$.'
+            },
+            {
+                id: 6, part: 1, type: 'mcq',
+                question: 'Đường tròn $x^{2}+y^{2}-10y-24=0$ có bán kính bằng bao nhiêu?',
+                options: [
+                    'A. 49',
+                    'B. 7',
+                    'C. 1',
+                    'D. $\\sqrt{29}$'
+                ],
+                correctOptionIndex: 1, // B
+                explanation: 'Ta có $a=0, b=5, c=-24$.<br>Bán kính $R = \\sqrt{a^2+b^2-c} = \\sqrt{0^2 + 5^2 - (-24)} = \\sqrt{49} = 7$.'
+            },
+            {
+                id: 7, part: 1, type: 'mcq',
+                question: 'Tìm tọa độ tâm I và bán kính R của đường tròn $(C): x^{2}+y^{2}-2x+4y+1=0$.',
+                options: [
+                    'A. $I(-1;2); R=4$',
+                    'B. $I(-1;2); R=\\sqrt{5}$',
+                    'C. $I(1;-2); R=2$',
+                    'D. $I(1;-2); R=4$'
+                ],
+                correctOptionIndex: 2, // C
+                explanation: 'Ta có $a = \\frac{-2}{-2} = 1$, $b = \\frac{4}{-2} = -2 \\Rightarrow I(1; -2)$.<br>Bán kính $R = \\sqrt{1^2 + (-2)^2 - 1} = \\sqrt{4} = 2$.'
+            },
+            {
+                id: 8, part: 1, type: 'mcq',
+                question: 'Cho đường tròn $(C): (x-2)^{2}+(y+3)^{2}=9$. Đường tròn có tâm và bán kính là:',
+                options: [
+                    'A. $I(2;3), R=9$',
+                    'B. $I(2;-3), R=3$',
+                    'C. $I(-3;2), R=3$',
+                    'D. $I(-2;3), R=3$'
+                ],
+                correctOptionIndex: 1, // B
+                explanation: 'Từ phương trình chính tắc $(x-a)^2 + (y-b)^2 = R^2$, ta có ngay tâm $I(2; -3)$ và bán kính $R = \\sqrt{9} = 3$.'
+            },
+            {
+                id: 9, part: 1, type: 'mcq',
+                question: 'Phương trình đường tròn có tâm $I(1;2)$ và bán kính $R=5$ là:',
+                options: [
+                    'A. $x^{2}+y^{2}-2x-4y-20=0$',
+                    'B. $x^{2}+y^{2}+2x+4y+20=0$',
+                    'C. $x^{2}+y^{2}+2x+4y-20=0$',
+                    'D. $x^{2}+y^{2}-2x-4y+20=0$'
+                ],
+                correctOptionIndex: 0, // A
+                explanation: 'Phương trình chính tắc: $(x-1)^2 + (y-2)^2 = 5^2$<br>$\\Leftrightarrow x^2 - 2x + 1 + y^2 - 4y + 4 = 25$<br>$\\Leftrightarrow x^2 + y^2 - 2x - 4y - 20 = 0$.'
+            },
+            {
+                id: 10, part: 1, type: 'mcq',
+                question: 'Đường tròn $(C)$ đi qua hai điểm $A(1;1), B(5;3)$ và có tâm I thuộc trục hoành có phương trình là:',
+                options: [
+                    'A. $(x+4)^{2}+y^{2}=10$',
+                    'B. $(x-4)^{2}+y^{2}=10$',
+                    'C. $(x-4)^{2}+y^{2}=\\sqrt{10}$',
+                    'D. $(x+4)^{2}+y^{2}=\\sqrt{10}$'
+                ],
+                correctOptionIndex: 1, // B
+                explanation: 'Tâm I thuộc trục hoành $Ox \\Rightarrow I(a;0)$.<br>Vì $A, B \\in (C) \\Rightarrow IA^2 = IB^2$<br>$\\Leftrightarrow (1-a)^2 + (1-0)^2 = (5-a)^2 + (3-0)^2$<br>$\\Leftrightarrow a^2 - 2a + 2 = a^2 - 10a + 34$<br>$\\Leftrightarrow 8a = 32 \\Leftrightarrow a = 4$. Vậy $I(4;0)$.<br>Bán kính $R^2 = IA^2 = (1-4)^2 + 1^2 = 10$.<br>Phương trình: $(x-4)^2 + y^2 = 10$.'
+            },
+            {
+                id: 11, part: 1, type: 'mcq',
+                question: 'Tâm I của đường tròn đi qua ba điểm $A(0;4), B(2;4), C(2;0)$ có tọa độ là:',
+                options: [
+                    'A. $I(1;1)$',
+                    'B. $I(0;0)$',
+                    'C. $I(1;2)$',
+                    'D. $I(1;0)$'
+                ],
+                correctOptionIndex: 2, // C
+                explanation: 'Gọi phương trình đường tròn là $x^2+y^2-2ax-2by+c=0$. Thay tọa độ A, B, C vào ta có hệ:<br>1) $16 - 8b + c = 0$<br>2) $20 - 4a - 8b + c = 0$<br>3) $4 - 4a + c = 0$<br>Lấy (2) - (1) $\\Rightarrow 4 - 4a = 0 \\Rightarrow a=1$.<br>Thay $a=1$ vào (3) $\\Rightarrow 4 - 4 + c = 0 \\Rightarrow c=0$.<br>Thay $c=0$ vào (1) $\\Rightarrow 16 - 8b = 0 \\Rightarrow b=2$.<br>Vậy tâm là $I(1; 2)$.'
+            },
+            {
+                id: 15, part: 1, type: 'mcq',
+                question: 'Phương trình của đường tròn có tâm là gốc tọa độ O và tiếp xúc với đường thẳng $d: x+y-2=0$ là:',
+                options: [
+                    'A. $x^{2}+y^{2}=2$',
+                    'B. $x^{2}+y^{2}=\\sqrt{2}$',
+                    'C. $(x-1)^{2}+(y-1)^{2}=\\sqrt{2}$',
+                    'D. $(x-1)^{2}+(y-1)^{2}=2$'
+                ],
+                correctOptionIndex: 0, // A
+                explanation: 'Tâm O(0;0). Bán kính $R = d(O, d) = \\frac{|0 + 0 - 2|}{\\sqrt{1^2 + 1^2}} = \\frac{2}{\\sqrt{2}} = \\sqrt{2}$.<br>Phương trình đường tròn: $x^2 + y^2 = (\\sqrt{2})^2 \\Leftrightarrow x^2 + y^2 = 2$.'
+            },
+            {
+                id: 20, part: 1, type: 'mcq',
+                question: 'Trên mặt phẳng toạ độ Oxy, cho các điểm $A(3;0)$ và $B(0;4)$. Đường tròn nội tiếp tam giác OAB có phương trình:',
+                options: [
+                    'A. $x^{2}+y^{2}=1$',
+                    'B. $x^{2}+y^{2}-4x+4=0$',
+                    'C. $x^{2}+y^{2}=2$',
+                    'D. $(x-1)^{2}+(y-1)^{2}=1$'
+                ],
+                correctOptionIndex: 3, // D
+                explanation: 'Tam giác OAB vuông tại O(0;0) với $OA=3, OB=4$. Cạnh huyền $AB = \\sqrt{3^2+4^2}=5$.<br>Bán kính đường tròn nội tiếp $r = \\frac{OA + OB - AB}{2} = \\frac{3+4-5}{2} = 1$.<br>Vì OAB vuông tại O nằm ở góc phần tư thứ nhất nên tâm nội tiếp $I(r; r) = I(1; 1)$.<br>Phương trình: $(x-1)^2 + (y-1)^2 = 1^2 = 1$.'
+            },
+            {
+                id: 22, part: 1, type: 'mcq',
+                question: 'Cho đường tròn $(C): x^{2}+y^{2}-2x-4y-4=0$ và điểm $A(1;5)$. Đường thẳng nào dưới đây là tiếp tuyến của đường tròn $(C)$ tại điểm A?',
+                options: [
+                    'A. $y-5=0$',
+                    'B. $y+5=0$',
+                    'C. $x+y-5=0$',
+                    'D. $x-y-5=0$'
+                ],
+                correctOptionIndex: 0, // A
+                explanation: 'Đường tròn $(C)$ có tâm $I(1; 2)$. Kiểm tra: $1^2+5^2-2-20-4=0 \\Rightarrow A \\in (C)$.<br>Tiếp tuyến tại A có vectơ pháp tuyến $\\vec{IA} = (1-1; 5-2) = (0; 3)$.<br>Phương trình tiếp tuyến: $0(x-1) + 3(y-5) = 0 \\Leftrightarrow y - 5 = 0$.'
+            },
+            {
+                id: 23, part: 1, type: 'mcq',
+                question: 'Cho đường tròn $(C): x^{2}+y^{2}-4=0$ và điểm $A(-1;2)$. Đường thẳng nào dưới đây đi qua A và là tiếp tuyến của $(C)$?',
+                options: [
+                    'A. $4x-3y+10=0$',
+                    'B. $6x+y+4=0$',
+                    'C. $3x+4y+10=0$',
+                    'D. $3x-4y+11=0$'
+                ],
+                correctOptionIndex: 0, // A
+                explanation: 'Tâm $O(0;0), R=2$. Điểm $A(-1;2)$ nằm ngoài $(C)$.<br>Phương trình qua A có dạng: $a(x+1) + b(y-2) = 0 \\Leftrightarrow ax + by + a - 2b = 0$ ($a^2+b^2 \\neq 0$).<br>Đường thẳng là tiếp tuyến $\\Leftrightarrow d(O, \Delta) = R \\Leftrightarrow \\frac{|a - 2b|}{\\sqrt{a^2+b^2}} = 2$<br>$\\Leftrightarrow (a-2b)^2 = 4(a^2+b^2) \\Leftrightarrow a^2 - 4ab + 4b^2 = 4a^2 + 4b^2 \\Leftrightarrow -3a^2 - 4ab = 0 \\Leftrightarrow a(-3a-4b)=0$.<br>TH1: $a=0 \\Rightarrow y=2$ (Không có trong đáp án).<br>TH2: $-3a-4b=0$, chọn $a=4, b=-3 \\Rightarrow 4x - 3y + 10 = 0$.'
+            },
+
+            // PHẦN 2: TRẮC NGHIỆM ĐÚNG/SAI
+            {
+                id: 27, part: 2, type: 'tf',
+                question: 'Cho đường tròn $(C): (x-1)^{2}+(y+2)^{2}=4$. Xét tính đúng sai của các mệnh đề sau:',
+                statements: [
+                    'Đường tròn $(C)$ có tâm là $I(1;-2)$',
+                    'Đường tròn $(C)$ có bán kính $R=4$',
+                    'Đường tròn $(C)$ đi qua điểm $A(1;2)$',
+                    'Đường tròn $(C)$ có đường kính bằng 4'
+                ],
+                correctAnswers: [true, false, false, true],
+                explanation: 'Từ phương trình $(x-1)^2+(y+2)^2=4$, ta xác định được tâm $I(1; -2)$ (Ý a Đúng) và $R^2 = 4 \\Rightarrow R=2$ (Ý b Sai).<br>Thay tọa độ $A(1;2)$ vào: $(1-1)^2+(2+2)^2 = 16 \\neq 4 \\Rightarrow$ Không thuộc (C) (Ý c Sai).<br>Đường kính $d = 2R = 4$ (Ý d Đúng).'
+            },
+            {
+                id: 28, part: 2, type: 'tf',
+                question: 'Cho đường tròn $(C): (x-1)^{2}+y^{2}=10$ và điểm $A(4;1)$. Xét tính đúng sai của các mệnh đề:',
+                statements: [
+                    'Điểm $A \\in (C)$',
+                    'Đường kính của đường tròn $(C)$ bằng $\\sqrt{10}$',
+                    'Phương trình tiếp tuyến của $(C)$ tại $A(4;1)$ có vectơ pháp tuyến là $\\vec{n}=(3;1)$',
+                    'Phương trình tiếp tuyến của $(C)$ tại $A(4;1)$ đi qua điểm $N(4;3)$'
+                ],
+                correctAnswers: [true, false, true, false],
+                explanation: 'Tâm $I(1;0), R=\\sqrt{10}$. Thay $A(4;1)$ vào pt: $(4-1)^2+1^2 = 10$ (Đúng).<br>Đường kính $= 2\\sqrt{10}$ (Ý b Sai).<br>Tiếp tuyến tại A có VTPT $\\vec{IA} = (4-1; 1-0) = (3; 1)$ (Ý c Đúng).<br>PT tiếp tuyến: $3(x-4) + 1(y-1) = 0 \\Leftrightarrow 3x + y - 13 = 0$. Thay $N(4;3)$ vào: $3(4)+3-13 = 2 \\neq 0$ (Ý d Sai).'
+            },
+            {
+                id: 29, part: 2, type: 'tf',
+                question: 'Cho đường tròn $(C)$ có tâm $I(-1;2)$ và tiếp xúc với đường thẳng $\\Delta: x-2y+7=0$.',
+                statements: [
+                    'Khoảng cách $d(I,\\Delta) = \\frac{3}{\\sqrt{5}}$',
+                    'Đường kính của đường tròn có độ dài bằng $\\frac{4}{\\sqrt{5}}$',
+                    'Phương trình đường tròn là $(x+1)^{2}+(y-2)^{2}=\\frac{4}{5}$',
+                    'Điểm $O(0;0)$ nằm bên trong đường tròn $(C)$'
+                ],
+                correctAnswers: [false, true, true, false],
+                explanation: 'Bán kính $R = d(I, \\Delta) = \\frac{|-1 - 2(2) + 7|}{\\sqrt{1^2+(-2)^2}} = \\frac{2}{\\sqrt{5}}$ (Ý a Sai vì đề ghi $3/\\sqrt{5}$).<br>Đường kính $= 2R = \\frac{4}{\\sqrt{5}}$ (Ý b Đúng).<br>PT đường tròn: $(x+1)^2+(y-2)^2 = (\\frac{2}{\\sqrt{5}})^2 = \\frac{4}{5}$ (Ý c Đúng).<br>Khoảng cách $d(I,O) = \\sqrt{1^2+2^2} = \\sqrt{5}$. Vì $\\sqrt{5} > R (0.89)$ nên O nằm ngoài (C) (Ý d Sai).'
+            },
+            {
+                id: 34, part: 2, type: 'tf',
+                question: 'Đường tròn $(C)$ đi qua ba điểm $A(2;0), B(0;-3), C(5;-3)$.',
+                statements: [
+                    'Đường kính của đường tròn $(C)$ bằng $\\sqrt{26}$',
+                    'Hoành độ của tâm đường tròn $(C)$ bằng $-\\frac{5}{2}$',
+                    'Đường tròn $(C)$ đi qua điểm $N(3;0)$',
+                    'Gọi I là tâm của đường tròn $(C)$, độ dài đoạn $IO=5\\sqrt{2}$'
+                ],
+                correctAnswers: [true, false, true, false],
+                explanation: 'Lập PT: $x^2+y^2-2ax-2by+c=0$.<br>Qua A(2;0): $4-4a+c=0$.<br>Qua B(0;-3): $9+6b+c=0$.<br>Qua C(5;-3): $34-10a+6b+c=0$.<br>Giải hệ: Từ (B,C) $y$ giống nhau, trung trực của BC là $x=2.5$. Hoành độ tâm $a=5/2$ (Ý b Sai).<br>Thay $a=2.5$ vào (A) $\\Rightarrow 4-10+c=0 \\Rightarrow c=6$. Thay c=6 vào (B) $\\Rightarrow 9+6b+6=0 \\Rightarrow b=-2.5$.<br>Vậy Tâm $I(2.5; -2.5)$. $R^2 = a^2+b^2-c = 6.25+6.25-6 = 6.5$. Đường kính $2R = 2\\sqrt{6.5} = \\sqrt{26}$ (Ý a Đúng).<br>Thay N(3;0) vào PT: $9+0 - 2(2.5)(3) - 0 + 6 = 9-15+6 = 0$ (Đúng).<br>$IO = \\sqrt{2.5^2 + (-2.5)^2} = \\sqrt{12.5} \\neq 5\\sqrt{2} = \\sqrt{50}$ (Ý d Sai).'
+            },
+
+            // PHẦN 3: ĐIỀN ĐÁP ÁN NGẮN
+            {
+                id: 37, part: 3, type: 'fill',
+                question: 'Trong mặt phẳng tọa độ Oxy, bán kính của đường tròn tâm $I(5;6)$ và tiếp xúc với đường thẳng $d: 3x-4y-6=0$ bằng bao nhiêu?',
+                correctAnswer: '3',
+                explanation: 'Đường tròn tiếp xúc đường thẳng $d$ nên bán kính $R = d(I, d)$.<br>$R = \\frac{|3(5) - 4(6) - 6|}{\\sqrt{3^2 + (-4)^2}} = \\frac{|15 - 24 - 6|}{5} = \\frac{|-15|}{5} = 3$.'
+            },
+            {
+                id: 38, part: 3, type: 'fill',
+                question: 'Vị trí của một chất điểm K tại thời điểm $t$ có toạ độ là $(3+2\\cos t^{\\circ}; 4+2\\sin t^{\\circ})$. Quỹ đạo chuyển động của chất điểm có phương trình dạng $(x-3)^{2}+(y-4)^{2}=a$. Giá trị của $a$ bằng bao nhiêu?',
+                correctAnswer: '4',
+                explanation: 'Ta có: $x = 3 + 2\\cos t^{\\circ} \\Rightarrow x - 3 = 2\\cos t^{\\circ}$.<br>$y = 4 + 2\\sin t^{\\circ} \\Rightarrow y - 4 = 2\\sin t^{\\circ}$.<br>Bình phương và cộng hai vế: $(x-3)^2 + (y-4)^2 = 4\\cos^2 t^{\\circ} + 4\\sin^2 t^{\\circ} = 4(\\cos^2 t^{\\circ} + \\sin^2 t^{\\circ}) = 4$.<br>Vậy $a = 4$.'
+            },
+            {
+                id: 39, part: 3, type: 'fill',
+                question: 'Có bao nhiêu đường tròn $(C)$ đi qua $A(1;1)$ và tiếp xúc với 2 trục tọa độ?',
+                correctAnswer: '2',
+                explanation: 'Đường tròn tiếp xúc với 2 trục tọa độ và đi qua $A(1;1)$ (thuộc góc phần tư thứ nhất) nên tâm $I(R; R)$ với $R>0$.<br>Phương trình: $(x-R)^2+(y-R)^2=R^2$.<br>Đi qua A(1;1): $(1-R)^2+(1-R)^2=R^2 \\Leftrightarrow 2(1-2R+R^2)=R^2 \\Leftrightarrow R^2 - 4R + 2 = 0$.<br>Phương trình bậc 2 này có $\\Delta\' = 4 - 2 = 2 > 0$ nên có 2 nghiệm phân biệt dương. Do đó có 2 đường tròn thỏa mãn.'
+            },
+            {
+                id: 42, part: 3, type: 'fill',
+                question: 'Cho đường tròn $(C): x^{2}+y^{2}+2x-4y-4=0$. Xác định giá trị của tham số $m$ để qua điểm $A(2;m)$ chỉ có đúng một tiếp tuyến với $(C)$.',
+                correctAnswer: '2',
+                explanation: 'Để từ một điểm kẻ được đúng 1 tiếp tuyến đến đường tròn thì điểm đó phải **nằm trên** đường tròn.<br>Thay toạ độ $A(2;m)$ vào phương trình $(C)$:<br>$2^2 + m^2 + 2(2) - 4m - 4 = 0 \\Leftrightarrow m^2 - 4m + 4 = 0 \\Leftrightarrow (m-2)^2 = 0 \\Leftrightarrow m=2$.'
+            },
+            {
+                id: 43, part: 3, type: 'fill',
+                question: 'Cho đường tròn $(C): (x-6)^{2}+(y-7)^{2}=25$. Có bao nhiêu đường thẳng $d$ tiếp xúc với đường tròn $(C)$ và song song với đường thẳng $\\Delta: x+2y-5=0$?',
+                correctAnswer: '2',
+                explanation: 'Đường thẳng $d \\parallel \\Delta$ có dạng: $x+2y+c=0$ ($c \\neq -5$).<br>Đường tròn $(C)$ có tâm $I(6;7)$ và bán kính $R=5$.<br>$d$ là tiếp tuyến $\\Leftrightarrow d(I, d) = R \\Leftrightarrow \\frac{|6 + 2(7) + c|}{\\sqrt{1^2+2^2}} = 5 \\Leftrightarrow \\frac{|20+c|}{\\sqrt{5}} = 5 \\Leftrightarrow |20+c| = 5\\sqrt{5}$.<br>Phương trình có 2 nghiệm phân biệt $c$, suy ra có 2 tiếp tuyến.'
+            }
+        ];
+
+        let quizSubmitted = false;
+        let timerInterval;
+        let secondsElapsed = 0;
+
+        // --- RENDER GIAO DIỆN ---
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            let html = '';
+
+            // Render PHẦN 1
+            const part1 = questions.filter(q => q.part === 1);
+            if (part1.length > 0) {
+                html += `<div class="mb-6"><h2 class="text-xl font-bold border-b-2 border-blue-500 pb-2 text-blue-800 uppercase tracking-wide">Phần I. Câu trắc nghiệm nhiều phương án</h2>
+                         <p class="text-sm text-gray-500 mt-1 italic">Mỗi câu trả lời đúng được 1 điểm.</p></div>`;
+                part1.forEach((q, index) => {
+                    html += `
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 transition hover:shadow-md" id="qblock_${q.id}">
+                            <div class="font-bold text-lg mb-3 flex gap-2">
+                                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-md text-sm self-start whitespace-nowrap">Câu ${index + 1}</span>
+                                <span class="math-text">${q.question}</span>
+                            </div>
+                            <div class="space-y-3 mt-4">
+                                ${q.options.map((opt, i) => `
+                                    <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-blue-50 transition-colors" id="label_${q.id}_${i}">
+                                        <input type="radio" name="q_${q.id}" value="${i}" class="w-5 h-5 text-blue-600 border-gray-300 focus:ring-blue-500">
+                                        <span class="ml-3 math-text text-gray-700">${opt}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <div id="expl_${q.id}" class="hidden mt-5 p-4 rounded-lg explanation-box math-text">
+                                <span class="font-bold text-blue-800 block mb-1">📝 Lời giải chi tiết:</span>
+                                ${q.explanation}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Render PHẦN 2
+            const part2 = questions.filter(q => q.part === 2);
+            if (part2.length > 0) {
+                html += `<div class="mb-6 mt-10"><h2 class="text-xl font-bold border-b-2 border-blue-500 pb-2 text-blue-800 uppercase tracking-wide">Phần II. Câu trắc nghiệm đúng sai</h2>
+                         <p class="text-sm text-gray-500 mt-1 italic">Chọn đúng hoặc sai cho mỗi phát biểu (mỗi ý đúng 0.25đ).</p></div>`;
+                part2.forEach((q, index) => {
+                    html += `
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 transition hover:shadow-md" id="qblock_${q.id}">
+                            <div class="font-bold text-lg mb-4 flex gap-2">
+                                <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-md text-sm self-start whitespace-nowrap">Câu ${part1.length + index + 1}</span>
+                                <span class="math-text">${q.question}</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="bg-gray-50 border-b">
+                                            <th class="p-3 w-12 text-center">Ý</th>
+                                            <th class="p-3">Phát biểu</th>
+                                            <th class="p-3 w-20 text-center">Đúng</th>
+                                            <th class="p-3 w-20 text-center">Sai</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${q.statements.map((stmt, i) => `
+                                            <tr class="border-b hover:bg-gray-50" id="row_${q.id}_${i}">
+                                                <td class="p-3 font-medium text-center text-gray-500">(${String.fromCharCode(97 + i)})</td>
+                                                <td class="p-3 math-text text-gray-700">${stmt}</td>
+                                                <td class="p-3 text-center">
+                                                    <input type="radio" name="q_${q.id}_${i}" value="true" class="w-5 h-5 text-green-600 focus:ring-green-500 cursor-pointer">
+                                                </td>
+                                                <td class="p-3 text-center">
+                                                    <input type="radio" name="q_${q.id}_${i}" value="false" class="w-5 h-5 text-red-600 focus:ring-red-500 cursor-pointer">
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div id="expl_${q.id}" class="hidden mt-5 p-4 rounded-lg explanation-box math-text">
+                                <span class="font-bold text-blue-800 block mb-1">📝 Lời giải chi tiết:</span>
+                                ${q.explanation}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Render PHẦN 3
+            const part3 = questions.filter(q => q.part === 3);
+            if (part3.length > 0) {
+                html += `<div class="mb-6 mt-10"><h2 class="text-xl font-bold border-b-2 border-blue-500 pb-2 text-blue-800 uppercase tracking-wide">Phần III. Câu hỏi trả lời ngắn</h2>
+                         <p class="text-sm text-gray-500 mt-1 italic">Điền kết quả cuối cùng (mỗi câu 1 điểm).</p></div>`;
+                part3.forEach((q, index) => {
+                    html += `
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6 transition hover:shadow-md" id="qblock_${q.id}">
+                            <div class="font-bold text-lg mb-4 flex gap-2">
+                                <span class="bg-orange-100 text-orange-800 px-3 py-1 rounded-md text-sm self-start whitespace-nowrap">Câu ${part1.length + part2.length + index + 1}</span>
+                                <span class="math-text">${q.question}</span>
+                            </div>
+                            <div class="flex items-center gap-4 mt-4">
+                                <span class="font-medium text-gray-600">Đáp án của bạn:</span>
+                                <input type="text" id="input_${q.id}" placeholder="Nhập số..." class="border-2 border-gray-300 rounded-lg px-4 py-2 w-48 focus:outline-none focus:border-blue-500 font-bold text-lg text-center shadow-inner">
+                            </div>
+                            <div id="res_icon_${q.id}" class="hidden mt-2 font-bold"></div>
+                            <div id="expl_${q.id}" class="hidden mt-5 p-4 rounded-lg explanation-box math-text">
+                                <span class="font-bold text-blue-800 block mb-1">📝 Lời giải chi tiết:</span>
+                                ${q.explanation}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            container.innerHTML = html;
+            // Kích hoạt MathJax để render công thức LaTeX
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+            startTimer();
+        }
+
+        // --- ĐỒNG HỒ TÍNH GIỜ ---
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const m = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                const s = (secondsElapsed % 60).toString().padStart(2, '0');
+                document.getElementById('timer-display').innerText = `${m}:${s}`;
+            }, 1000);
+        }
+
+        // --- XỬ LÝ MODAL ---
+        function openModal() {
+            if (quizSubmitted) return;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+        }
+
+        // --- XỬ LÝ CHẤM ĐIỂM ---
+        function submitQuiz() {
+            closeModal();
+            if (quizSubmitted) return;
+            quizSubmitted = true;
+            clearInterval(timerInterval);
+
+            // Đổi giao diện nút Nộp bài
+            const btnFinish = document.getElementById('btn-finish');
+            btnFinish.classList.add('hidden');
+
+            let totalScore = 0;
+            let maxScore = 0;
+
+            questions.forEach(q => {
+                // Mở khoá box lời giải
+                document.getElementById(`expl_${q.id}`).classList.remove('hidden');
+
+                if (q.type === 'mcq') {
+                    maxScore += 1;
+                    const selected = document.querySelector(`input[name="q_${q.id}"]:checked`);
+                    const selectedVal = selected ? parseInt(selected.value) : -1;
+                    
+                    // Highlight màu
+                    const correctLabel = document.getElementById(`label_${q.id}_${q.correctOptionIndex}`);
+                    correctLabel.classList.add('correct-bg');
+                    
+                    if (selectedVal === q.correctOptionIndex) {
+                        totalScore += 1;
+                    } else if (selectedVal !== -1) {
+                        const wrongLabel = document.getElementById(`label_${q.id}_${selectedVal}`);
+                        wrongLabel.classList.add('wrong-bg');
+                    }
+                    // Disable inputs
+                    document.querySelectorAll(`input[name="q_${q.id}"]`).forEach(el => el.disabled = true);
+                }
+
+                else if (q.type === 'tf') {
+                    maxScore += 1; // Tổng 1 điểm cho 4 ý
+                    let qScore = 0;
+                    q.statements.forEach((stmt, i) => {
+                        const selected = document.querySelector(`input[name="q_${q.id}_${i}"]:checked`);
+                        const selectedVal = selected ? (selected.value === 'true') : null;
+                        const row = document.getElementById(`row_${q.id}_${i}`);
+                        
+                        if (selectedVal !== null) {
+                            if (selectedVal === q.correctAnswers[i]) {
+                                qScore += 0.25;
+                                row.classList.add('bg-green-50');
+                            } else {
+                                row.classList.add('bg-red-50');
+                            }
+                        }
+                        
+                        // Disable inputs
+                        document.querySelectorAll(`input[name="q_${q.id}_${i}"]`).forEach(el => el.disabled = true);
+                    });
+                    totalScore += qScore;
+                }
+
+                else if (q.type === 'fill') {
+                    maxScore += 1;
+                    const inputEl = document.getElementById(`input_${q.id}`);
+                    const userVal = inputEl.value.trim().toLowerCase();
+                    const correctVal = q.correctAnswer.toLowerCase();
+                    const iconEl = document.getElementById(`res_icon_${q.id}`);
+                    iconEl.classList.remove('hidden');
+
+                    if (userVal === correctVal) {
+                        totalScore += 1;
+                        inputEl.classList.add('bg-green-50', 'border-green-500', 'text-green-700');
+                        iconEl.innerHTML = '✅ Chính xác!';
+                        iconEl.classList.add('text-green-600');
+                    } else {
+                        inputEl.classList.add('bg-red-50', 'border-red-500', 'text-red-700');
+                        iconEl.innerHTML = `❌ Sai. Đáp án đúng là: <span class="text-blue-600">${q.correctAnswer}</span>`;
+                        iconEl.classList.add('text-red-600');
+                    }
+                    inputEl.disabled = true;
+                }
+            });
+
+            // Hiển thị Score Board
+            document.getElementById('score-board').classList.remove('hidden');
+            document.getElementById('score-text').innerText = `${totalScore.toFixed(2)} / ${maxScore.toFixed(2)}`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Chạy khi tải trang
+        window.onload = renderQuiz;
+    </script>
+</body>
+</html>
